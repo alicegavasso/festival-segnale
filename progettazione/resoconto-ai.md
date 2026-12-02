@@ -32,3 +32,15 @@
 - Ho controllato file aggiornati, script, CSS e cache del browser.
 - Ho concluso che il problema era nel deploy o nell’aggiornamento della pagina.
 - Ho suggerito di rifare la pubblicazione e forzare il refresh.
+
+## Sessione 2
+
+### 2.1
+- Ho chiesto di creare due fogli `sedi.csv`e `eventi.csv` con all'interno le informazioni relative agli eventi
+- Ho usato i due JSON per ricavare i campi dei due file.
+- Ho pubblicato i file sul web.
+
+### 2.2
+- Ho chiesto di usare i file `sedi.csv`e `eventi.csv` al posto dei file JSON all'interno di `programma.html` per visualizzare gli eventi.
+- Ho chiesto di includere Papa Parse da CDN: viene caricato papaparse.min.js prima dello script della pagina.
+- Ho aggiornato caricaProgramma() all'interno dello <script>.

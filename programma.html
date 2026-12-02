@@ -44,9 +44,13 @@
     </div>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.5.3/papaparse.min.js"></script>
   <script>
     const grid = document.getElementById('event-grid');
     const stato = document.getElementById('stato-programma');
+
+    const URL_EVENTI_CSV = 'https://docs.google.com/spreadsheets/d/1M2HLUqwvCSeT50JDGWpNjJmpEGrcg-QVAsLS0AqmQbg/export?format=csv&gid=1995638341';
+    const URL_SEDI_CSV = 'https://docs.google.com/spreadsheets/d/1PnBjXe804-Hqc1Btl_erjqVS5EkqKgxIfMMt38mSjBE/export?format=csv&gid=328549093';
 
     function formattaData(dataISO) {
       const data = new Date(`${dataISO}T00:00:00`);
@@ -73,21 +77,37 @@
       return articolo;
     }
 
+    function parseCSV(testoCSV) {
+      const risultato = Papa.parse(testoCSV, {
+        header: true,
+        skipEmptyLines: true
+      });
+
+      if (risultato.errors && risultato.errors.length > 0) {
+        console.warn('Avvisi parsing CSV:', risultato.errors);
+      }
+
+      return risultato.data;
+    }
+
     async function caricaProgramma() {
       try {
         const [eventiResponse, sediResponse] = await Promise.all([
-          fetch('./dati/eventi.json'),
-          fetch('./dati/sedi.json')
+          fetch(URL_EVENTI_CSV),
+          fetch(URL_SEDI_CSV)
         ]);
 
         if (!eventiResponse.ok || !sediResponse.ok) {
-          throw new Error('File JSON non leggibili');
+          throw new Error('Fogli CSV non leggibili');
         }
 
-        const [eventi, sedi] = await Promise.all([
-          eventiResponse.json(),
-          sediResponse.json()
+        const [eventiTesto, sediTesto] = await Promise.all([
+          eventiResponse.text(),
+          sediResponse.text()
         ]);
+
+        const eventi = parseCSV(eventiTesto).filter(e => e.titolo && e.titolo.trim() !== '');
+        const sedi = parseCSV(sediTesto).filter(s => s.id !== undefined && String(s.id).trim() !== '');
 
         if (!Array.isArray(eventi) || eventi.length === 0) {
           stato.textContent = 'Non ci sono eventi disponibili.';
@@ -95,11 +115,14 @@
           return;
         }
 
-        const sediPerId = new Map(sedi.map(sede => [sede.id, sede]));
+        const sediPerId = new Map(
+          sedi.map(sede => [String(sede.id).trim(), sede])
+        );
 
         grid.innerHTML = '';
         eventi.forEach(evento => {
-          const sede = sediPerId.get(evento.sede_id);
+          const sedeId = evento.sede_id !== undefined ? String(evento.sede_id).trim() : '';
+          const sede = sediPerId.get(sedeId);
           grid.appendChild(creaScheda(evento, sede));
         });
 
